@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>officeFrontDesk | Professional Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #ccfbf1; /* teal-100 */
+            --bg-body: #f1f5f9;       /* slate-100 */
+            --bg-card: #ffffff;
+            --text-main: #0f172a;     /* slate-900 */
+            --text-muted: #64748b;    /* slate-500 */
+            --border: #e2e8f0;        /* slate-200 */
+            --danger: #ef4444;
+            --success: #10b981;
+            
+            --sidebar-width: 260px;
+            --header-height: 70px;
+            
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background: var(--bg-body); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        /* --- LAYOUT --- */
+        .app-container { display: flex; height: 100vh; position: relative; }
+
+        /* --- OVERLAY (Mobile) --- */
+        .sidebar-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 40;
+            opacity: 0; visibility: hidden; transition: var(--transition);
+            backdrop-filter: blur(2px);
+        }
+        .sidebar-overlay.active { opacity: 1; visibility: visible; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            padding: 24px;
+            z-index: 50;
+            transition: var(--transition);
+            height: 100%;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; padding-left: 5px; }
+        .brand-logo-img {
+            width: 40px; height: 40px;
+            background: var(--primary-light); color: var(--primary);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+        }
+        .brand-text h2 { font-size: 18px; font-weight: 700; color: var(--text-main); line-height: 1.2; }
+        .brand-text span { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; overflow-y: auto; }
+        
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 10px;
+            color: var(--text-muted); text-decoration: none;
+            font-weight: 500; cursor: pointer; transition: var(--transition);
+        }
+        .nav-item:hover { background: var(--bg-body); color: var(--primary); }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: var(--shadow-md); }
+
+        .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border); }
+        .logout-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            padding: 12px 16px; background: #fef2f2; color: var(--danger);
+            border: 1px solid #fee2e2; border-radius: 10px;
+            cursor: pointer; font-weight: 600; font-size: 14px; transition: var(--transition);
+        }
+        .logout-btn:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content {
+            flex: 1;
+            display: flex; flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* --- HEADER & MOBILE TOGGLE --- */
+        .top-header-wrapper {
+            padding: 20px 30px;
+            background: var(--bg-body); /* Sticky header bg */
+            position: sticky; top: 0; z-index: 30;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        /* Mobile Menu Button */
+        .menu-toggle {
+            display: none; /* Hidden on desktop */
+            background: var(--bg-card); border: 1px solid var(--border);
+            padding: 8px; border-radius: 8px; color: var(--text-muted);
+            cursor: pointer; box-shadow: var(--shadow-sm);
+        }
+
+        .header-title h1 { font-size: 24px; font-weight: 600; }
+        .header-title p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+        
+        .header-info {
+            display: flex; align-items: center; gap: 15px;
+            background: var(--bg-card); padding: 8px 16px;
+            border-radius: 50px; border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm); font-size: 13px;
+        }
+        .time-badge { font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
+        .date-badge { color: var(--text-muted); border-left: 1px solid var(--border); padding-left: 15px; }
+
+        /* --- CONTENT BODY --- */
+        .content-body { padding: 0 30px 30px 30px; display: flex; flex-direction: column; gap: 24px; }
+
+        /* --- STATS GRID --- */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        
+        .stat-card {
+            background: var(--bg-card); padding: 20px; border-radius: 16px;
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+            display: flex; align-items: center; gap: 16px; cursor: pointer;
+            transition: var(--transition);
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--primary-light); }
+        
+        .icon-box {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .stat-content h3 { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 2px; }
+        .stat-content p { font-size: 28px; font-weight: 700; color: var(--text-main); line-height: 1; }
+
+        /* --- TABLE SECTION --- */
+        .table-container {
+            background: var(--bg-card); border-radius: 16px;
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+            display: flex; flex-direction: column; flex: 1;
+            overflow: hidden; min-height: 300px;
+        }
+        .table-header {
+            padding: 16px 24px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .table-header h2 { font-size: 16px; font-weight: 600; }
+        
+        .refresh-btn {
+            background: transparent; border: 1px solid var(--border);
+            padding: 6px 12px; border-radius: 8px; cursor: pointer;
+            display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted);
+            transition: var(--transition);
+        }
+        .refresh-btn:hover { background: var(--bg-body); color: var(--primary); border-color: var(--primary-light); }
+
+        .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+        thead { background: #f8fafc; }
+        th { text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 14px 24px; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: var(--text-main); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f8fafc; }
+
+        /* --- STATUS BADGES --- */
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .status-pending { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
+        .status-visited { background: #f0fdf4; color: #15803d; border: 1px solid #dcfce7; }
+        .status-approved { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+        .status-rejected { background: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .spin-anim { animation: spin 1s linear infinite; }
+
+        /* --- RESPONSIVE MEDIA QUERIES --- */
+        @media (max-width: 900px) {
+            /* 1. Sidebar becomes Off-Canvas */
+            .sidebar {
+                position: fixed; top: 0; left: -100%; /* Hidden by default */
+                height: 100vh; width: 280px;
+                box-shadow: var(--shadow-md);
+            }
+            .sidebar.active { left: 0; } /* Slide in */
+
+            /* 2. Show Toggle Button */
+            .menu-toggle { display: block; }
+
+            /* 3. Adjust Header Layout */
+            .top-header-wrapper {
+                padding: 15px 20px;
+                gap: 15px;
+            }
+            
+            /* Hide full date on very small screens, keep time */
+            .date-badge { display: none; }
+            .header-info { padding: 8px 12px; }
+
+            /* 4. Content Padding */
+            .content-body { padding: 0 20px 20px 20px; }
+
+            .header-title h1 { font-size: 20px; }
+            .header-title p { font-size: 12px; }
+        }
+
+        @media (max-width: 480px) {
+            .header-info { display: none; } /* Hide clock on tiny screens to save space */
+            .stat-card { padding: 16px; }
+            .stat-content p { font-size: 24px; }
+            th, td { padding: 12px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- MOBILE OVERLAY -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <!-- Logo Section -->
+        <div class="brand">
+            <div class="brand-logo-img">
+                <i data-lucide="building-2" size="24"></i>
+            </div>
+            <div class="brand-text">
+                <h2>Office<span style="color:var(--primary)">Desk</span></h2>
+                <span>Front Desk Portal</span>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <ul class="nav-menu">
+            <li class="nav-item active" onclick="location.reload()">
+                <i data-lucide="layout-dashboard" size="20"></i> Dashboard
+            </li>
+            <li class="nav-item" onclick="goToVisitors()">
+                <i data-lucide="users" size="20"></i> Visitors
+            </li>
+            <li class="nav-item" onclick="goToSchedules()">
+                <i data-lucide="calendar-days" size="20"></i> Schedule
+            </li>
+            <li class="nav-item" onclick="goToUsers()">
+                <i data-lucide="user-cog" size="20"></i> Staff Users
+            </li>
+        </ul>
+
+        <!-- Bottom Actions -->
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="logout()">
+                <i data-lucide="log-out" size="18"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT -->
+    <main class="main-content">
+        
+        <!-- Top Header (Sticky) -->
+        <div class="top-header-wrapper">
+            <!-- Mobile Toggle Button (Visible on mobile only) -->
+            <button class="menu-toggle" onclick="toggleSidebar()">
+                <i data-lucide="menu" size="24"></i>
+            </button>
+
+            <div class="header-title">
+                <h1>Overview</h1>
+                <p>Welcome back, here's the activity.</p>
+            </div>
+            
+            <div class="header-info">
+                <i data-lucide="clock" size="16" style="color:var(--primary)"></i>
+                <span class="time-badge" id="realTime">00:00:00</span>
+                <span class="date-badge" id="currentDate">Loading...</span>
+            </div>
+        </div>
+
+        <!-- Scrollable Content Body -->
+        <div class="content-body">
+            
+            <!-- Statistics Cards -->
+            <div class="stats-grid">
+                <!-- Visitors Card -->
+                <div class="stat-card" onclick="goToVisitors()">
+                    <div class="icon-box" style="background: var(--primary-light); color: var(--primary);">
+                        <i data-lucide="users"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Total Visitors</h3>
+                        <p id="todayVisitors">0</p>
+                    </div>
+                </div>
+
+                <!-- Pending Card -->
+                <div class="stat-card" >
+                    <div class="icon-box" style="background: #fff7ed; color: #ea580c;">
+                        <i data-lucide="clock-alert"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Pending</h3>
+                        <p id="pendingApprovals">0</p>
+                    </div>
+                </div>
+
+                <!-- Schedules Card -->
+                <div class="stat-card" onclick="goToSchedules()">
+                    <div class="icon-box" style="background: #eff6ff; color: #2563eb;">
+                        <i data-lucide="calendar-check"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3>Schedule</h3>
+                        <p id="todaySchedules">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Visitor Table -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h2>Live Visitor Activity</h2>
+                    <button class="refresh-btn" onclick="loadStats()">
+                        <i data-lucide="refresh-cw" size="14"></i> Refresh
+                    </button>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>SNo</th>
+                                <th>Visitor Name</th>
+                                <th>Phone Number</th>
+                                <th>Visiting (Staff)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="visitorTableBody">
+                            <!-- Javascript will inject rows here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div> <!-- End content-body -->
+    </main>
+</div>
+
+<script>
+    // 1. Initialize Icons
+    lucide.createIcons();
+
+    // 2. Mobile Sidebar Toggle Logic
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.querySelector('.sidebar-overlay');
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+    }
+
+    // 3. Real-time Clock
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('realTime').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('currentDate').innerText = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // 4. Helper: Auth Fetch Wrapper
+    async function authFetch(url){
+        const res = await fetch(url);
+        if(res.status === 401 || res.status === 403){
+            window.location.href = "/";
+            return;
+        }
+        return res.json();
+    }
+
+    // 5. Main Data Loader
+    async function loadStats(){
+        const btn = document.querySelector('.refresh-btn i');
+        if(btn) btn.classList.add('spin-anim'); 
+
+        try {
+            // A. Fetch Counts
+            const stats = await authFetch("/receptionist/dashboardStats");
+            if(stats) {
+                document.getElementById("todayVisitors").innerText = stats.todayVisitors;
+                document.getElementById("pendingApprovals").innerText = stats.pendingApprovals;
+                document.getElementById("todaySchedules").innerText = stats.todaySchedules;
+            }
+
+            // B. Fetch Table Data
+            const visitors = await authFetch("/receptionist/todayVisitors"); 
+            renderVisitorTable(visitors);
+
+        } catch(err) {
+            console.error("Dashboard Sync Error:", err);
+        } finally {
+            if(btn) btn.classList.remove('spin-anim');
+        }
+    }
+
+    // 6. Render Table Logic
+    function renderVisitorTable(data) {
+        const tbody = document.getElementById("visitorTableBody");
+        tbody.innerHTML = ""; 
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="4" style="text-align:center; padding: 40px; color: var(--text-muted);">
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+                            <i data-lucide="coffee" size="32" style="opacity:0.5"></i>
+                            <span>No active visitors.</span>
+                        </div>
+                    </td>
+                </tr>`;
+            lucide.createIcons(); 
+            return;
+        }
+
+        data.forEach(v => {
+            const statusClass = `status-${v.status.toLowerCase()}`;
+            let SNo=1;
+            const row = `
+                <tr>
+                     <td>${SNo}</td>
+                    <td style="font-weight:600; color:var(--text-main)">${v.visitorName}</td>
+                    <td style="font-family:monospace; color:var(--text-muted)">${v.visitorPhone}</td>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="width:24px; height:24px; background:#e2e8f0; border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:10px; font-weight:bold; color:var(--text-muted)">
+                                ${v.userName ? v.userName.charAt(0) : '?'}
+                            </div>
+                            ${v.userName || 'N/A'}
+                        </div>
+                    </td>
+                    <td><span class="status-badge ${statusClass}">${v.status}</span></td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+            SNo=SNo+1;
+        });
+    }
+
+    // 7. Navigation Functions
+    function goToVisitors(){ window.location.href = "/receptionist/visitorsPage"; }
+    function goToSchedules(){ window.location.href = "/receptionist/schedulesPage"; }
+    function goToUsers(){ window.location.href = "/receptionist/usersPage"; }
+    
+    // 8. Logout Logic
+    async function logout(){ 
+        try {
+            await fetch("/auth/logout", {method:"POST"}); 
+            window.location.href="/"; 
+        } catch(e) {
+            console.error("Logout failed", e);
+            window.location.href="/"; 
+        }
+    }
+
+    // Initial Load
+    loadStats();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>officeFrontDesk | Schedules Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #ccfbf1;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --success: #10b981;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; transition: all 0.2s ease; }
+        body { background: var(--bg-body); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        /* LAYOUT */
+        .app-container { display: flex; height: 100vh; position: relative; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 24px; z-index: 50;
+            height: 100%; transition: transform 0.3s ease;
+        }
+        
+        /* Mobile Sidebar Logic */
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed; left: 0; top: 0; bottom: 0;
+                transform: translateX(-100%);
+                box-shadow: var(--shadow-md);
+            }
+            .sidebar.active { transform: translateX(0); }
+            
+            .sidebar-overlay {
+                position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40;
+                display: none; opacity: 0; transition: opacity 0.3s;
+            }
+            .sidebar-overlay.active { display: block; opacity: 1; }
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; padding-left: 10px; }
+        .brand-logo-img {
+            width: 40px; height: 40px; background: var(--primary-light); color: var(--primary);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+        }
+        .brand-text h2 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+        .brand-text span { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+        
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            border-radius: 12px; color: var(--text-muted); text-decoration: none; font-weight: 500; cursor: pointer;
+        }
+        .nav-item:hover { background: var(--bg-body); color: var(--primary); }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: var(--shadow-md); }
+        .sidebar-footer { margin-top: auto; }
+        .logout-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px;
+            background: #fef2f2; color: var(--danger); border: 1px solid #fee2e2; border-radius: 12px;
+            cursor: pointer; font-weight: 600; font-size: 14px;
+        }
+        .logout-btn:hover { background: var(--danger); color: white; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; overflow-y: auto; padding: 30px 40px; display: flex; flex-direction: column; gap: 25px; position: relative; }
+
+        /* HEADER & CONTROLS */
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 15px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title h1 { font-size: 24px; font-weight: 600; }
+        .header-title p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+        .action-bar {
+            background: var(--bg-card); padding: 16px; border-radius: 16px;
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+            display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between;
+        }
+        .search-group { flex: 1; position: relative; max-width: 400px; min-width: 250px; }
+        .search-group i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+        .search-input {
+            width: 100%; padding: 10px 14px 10px 42px; border-radius: 10px; border: 1px solid var(--border);
+            outline: none; font-size: 14px; background: #f8fafc; color: var(--text-main);
+        }
+        .search-input:focus { border-color: var(--primary); background: #fff; }
+
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 10px 20px;
+            border-radius: 10px; cursor: pointer; font-weight: 500; display: flex; gap: 8px; align-items: center; white-space: nowrap;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        
+        .btn-outline {
+            background: white; border: 1px solid var(--border); color: var(--text-main);
+            padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 500;
+        }
+        .btn-outline:hover { background: var(--bg-body); }
+
+        /* TABLE */
+        .table-container {
+            background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm); display: flex; flex-direction: column; min-height: 400px; overflow: hidden;
+        }
+        .table-wrapper { flex: 1; overflow-x: auto; width: 100%; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        thead { background: #f8fafc; }
+        th { text-align: left; padding: 16px 24px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        td { padding: 16px 24px; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: var(--text-main); vertical-align: middle; }
+        tr:hover td { background: #f8fafc; }
+
+        /* STATUS BADGES */
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; display: inline-block; }
+        .status-pending { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
+        .status-completed { background: #f0fdf4; color: #15803d; border: 1px solid #dcfce7; }
+        .status-cancelled { background: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2; }
+
+        /* ACTIONS */
+        .action-btns { display: flex; justify-content: flex-end; gap: 8px; }
+        .icon-btn {
+            background: white; border: 1px solid var(--border); border-radius: 8px;
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-muted);
+        }
+        .icon-btn:hover { color: var(--primary); border-color: var(--primary); }
+        .icon-btn.delete-btn:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+
+        /* PAGINATION */
+        .pagination-footer {
+            padding: 15px 24px; border-top: 1px solid var(--border); display: flex; 
+            justify-content: space-between; align-items: center; background: white; flex-wrap: wrap; gap: 10px;
+        }
+        .page-info { font-size: 13px; color: var(--text-muted); }
+        .pagination-btns { display: flex; gap: 6px; }
+        .pg-btn {
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; border: 1px solid var(--border); background: white; cursor: pointer; font-size: 13px;
+        }
+        .pg-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .pg-btn:hover:not(.active) { background: var(--bg-body); }
+        .pg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* MODAL (Responsive Fixes) */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px;
+        }
+        .modal-card {
+            background: white; width: 100%; max-width: 600px; border-radius: 20px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); animation: slideUp 0.3s ease;
+            max-height: 90vh; display: flex; flex-direction: column;
+        }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .modal-header h3 { font-size: 18px; font-weight: 600; }
+        
+        .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding-bottom: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .full-width { grid-column: span 2; }
+        .form-group label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+        .form-control {
+            padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; outline: none; width: 100%;
+        }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+        textarea.form-control { resize: vertical; min-height: 80px; }
+        
+        .modal-footer {
+            padding: 16px 24px; background: #f8fafc; border-top: 1px solid var(--border);
+            display: flex; justify-content: flex-end; gap: 12px; flex-shrink: 0;
+        }
+
+        /* TOAST & LOADER */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; background: #333; color: white;
+            padding: 12px 24px; border-radius: 8px; z-index: 2000; transform: translateY(100px); opacity: 0;
+            transition: all 0.3s; box-shadow: var(--shadow-md);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        .state-container { padding: 40px; text-align: center; color: var(--text-muted); }
+        .loader {
+            border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%;
+            width: 24px; height: 24px; animation: spin 1s linear infinite; margin: 0 auto 10px;
+        }
+
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .mobile-menu-btn { display: block; }
+            .main-content { padding: 20px; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .search-group { max-width: 100%; }
+            .form-grid { grid-template-columns: 1fr; gap: 15px; }
+            .full-width { grid-column: span 1; }
+            .pagination-footer { flex-direction: column; justify-content: center; gap: 15px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<!-- Toast -->
+<div id="toast" class="toast">Action Successful</div>
+
+<div class="app-container">
+    
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-logo-img"><i data-lucide="building-2" size="24"></i></div>
+            <div class="brand-text">
+                <h2>Office<span style="color:var(--primary)">Desk</span></h2>
+                <span>Front Desk Portal</span>
+            </div>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item" onclick="window.location.href='/receptionist/dashboard'">
+                <i data-lucide="layout-dashboard" size="20"></i> Dashboard
+            </li>
+            <li class="nav-item" onclick="window.location.href='/receptionist/visitorsPage'">
+                <i data-lucide="users" size="20"></i> Visitors
+            </li>
+            <!-- Active State -->
+            <li class="nav-item active" onclick="window.location.href='/receptionist/schedulesPage'">
+                <i data-lucide="calendar-check" size="20"></i> Schedules
+            </li>
+            <li class="nav-item" onclick="window.location.href='/receptionist/usersPage'">
+                <i data-lucide="user-cog" size="20"></i> Staff Users
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="logout()">
+                <i data-lucide="log-out" size="18"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT -->
+    <main class="main-content">
+        
+        <!-- HEADER -->
+        <div class="page-header">
+            <div class="header-left">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                    <i data-lucide="menu" size="24"></i>
+                </button>
+                <div class="header-title">
+                    <h1>Schedules</h1>
+                    <p>Schedule and manage staff meetings.</p>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="openModal()">
+                <i data-lucide="plus" size="18"></i> <span class="desktop-only">New Schedule</span>
+            </button>
+        </div>
+
+        <!-- SEARCH BAR -->
+        <div class="action-bar">
+            <div class="search-group">
+                <i data-lucide="search" size="16"></i>
+                <input type="text" id="searchInput" class="search-input" placeholder="Search staff name or work description..." onkeyup="handleSearch()">
+            </div>
+        </div>
+
+        <!-- TABLE CARD -->
+        <div class="table-container">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Staff Member</th>
+                            <th>Purpose</th>
+                            <th>Date & Time</th>
+                            <th>Status</th>
+                            <th style="text-align:right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="apptTable">
+                        <tr><td colspan="5" class="state-container"><div class="loader"></div>Loading schedules...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="pagination-footer">
+                <div class="page-info" id="pageInfo">Showing 0 entries</div>
+                <div class="pagination-btns" id="paginationBtns">
+                    <!-- JS Injected -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- MODAL FORM -->
+<div id="modalOverlay" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modalTitle">New Schedule</h3>
+            <button style="background:none; border:none; cursor:pointer" onclick="closeModal()">
+                <i data-lucide="x" size="20" style="color:var(--text-muted)"></i>
+            </button>
+        </div>
+        <form id="apptForm" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+            <input type="hidden" id="editScheduleId">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Select Staff Member *</label>
+                        <select id="userId" class="form-control" required>
+                            <!-- Options from DB -->
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Schedule Purpose *</label>
+                        <input type="text" id="scheduleWork" class="form-control" placeholder="e.g. Interview, Board Meeting" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Date *</label>
+                        <input type="date" id="scheduleDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="status" class="form-control">
+                            <option value="pending">Pending</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Start Time *</label>
+                        <input type="time" id="startTime" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>End Time *</label>
+                        <input type="time" id="endTime" class="form-control" required>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Extra Information</label>
+                        <textarea id="extraInfo" class="form-control" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save Schedule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+    
+    // State
+    let allSchedules = [];
+    let filteredSchedules = [];
+    let currentPage = 1;
+    const pageSize = 10;
+
+    /* 1. LOAD DATA ON START */
+    async function init() {
+        await loadStaffList(); 
+        await loadSchedules();
+    }
+
+    async function loadStaffList() {
+        try {
+            const staff = await fetch("/receptionist/staffList").then(r => r.json());
+            const select = document.getElementById("userId");
+            select.innerHTML = `<option value="">Select Staff...</option>` + 
+                               staff.map(s => `<option value="${s.userId}">${s.userName}</option>`).join('');
+        } catch(e) { console.error("Err loading staff", e); }
+    }
+
+    async function loadSchedules() {
+        const tb = document.getElementById("apptTable");
+        tb.innerHTML = `<tr><td colspan="5" class="state-container"><div class="loader"></div>Fetching schedules...</td></tr>`;
+
+        try {
+            const res = await fetch("/receptionist/todaySchedules");
+            if (!res.ok) throw new Error("Failed to fetch");
+            allSchedules = await res.json();
+            
+            // Sort by Date/Time descending
+            allSchedules.sort((a, b) => new Date(`${b.scheduleDate}T${b.startTime}`) - new Date(`${a.scheduleDate}T${a.startTime}`));
+            
+            handleSearch(); // Triggers render
+        } catch(e) { 
+            console.error("Err loading appts", e); 
+            tb.innerHTML = `<tr><td colspan="5" class="state-container" style="color:var(--danger)">Error loading data.</td></tr>`;
+        }
+    }
+
+    /* 2. RENDER & PAGINATION */
+    function renderTable() {
+        const tb = document.getElementById("apptTable");
+        
+        // Calculate slices
+        const start = (currentPage - 1) * pageSize;
+        const end = start + pageSize;
+        const pageData = filteredSchedules.slice(start, end);
+        
+        if(filteredSchedules.length === 0) {
+            tb.innerHTML = `<tr><td colspan="5" class="state-container">No schedules found.</td></tr>`;
+            document.getElementById("paginationBtns").innerHTML = "";
+            document.getElementById("pageInfo").innerText = "Showing 0 entries";
+            return;
+        }
+
+        tb.innerHTML = pageData.map(r => `
+            <tr>
+                <td>
+                    <div style="font-weight:600; color:var(--text-main)">${r.userName}</div>
+                </td>
+                <td style="color:var(--text-muted)">${r.scheduleWork}</td>
+                <td>
+                    <div style="font-size:13px; font-weight:500;">${formatDate(r.scheduleDate)}</div>
+                    <div style="color:var(--primary); font-family:monospace; font-size:12px;">${r.startTime} - ${r.endTime}</div>
+                </td>
+                <td><span class="badge status-${r.status.toLowerCase()}">${r.status}</span></td>
+                <td>
+                    <div class="action-btns">
+                        <button class="icon-btn" onclick='openModal(${JSON.stringify(r)})' title="Edit">
+                            <i data-lucide="edit-3" size="14"></i>
+                        </button>
+                        <button class="icon-btn delete-btn" onclick='deleteSchedule(${r.scheduleId})' title="Delete">
+                            <i data-lucide="trash-2" size="14"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        lucide.createIcons();
+        renderPagination(filteredSchedules.length);
+    }
+
+    function renderPagination(total) {
+        const totalPages = Math.ceil(total / pageSize);
+        const container = document.getElementById("paginationBtns");
+        container.innerHTML = "";
+        
+        // Prev
+        container.innerHTML += `<button class="pg-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})"><i data-lucide="chevron-left" size="14"></i></button>`;
+
+        // Numbers (Logic to show range)
+        let startPage = Math.max(1, currentPage - 1);
+        let endPage = Math.min(totalPages, currentPage + 1);
+        if (totalPages <= 3) { startPage = 1; endPage = totalPages; }
+
+        for(let i=startPage; i<=endPage; i++) {
+            container.innerHTML += `<button class="pg-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+        }
+
+        // Next
+        container.innerHTML += `<button class="pg-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})"><i data-lucide="chevron-right" size="14"></i></button>`;
+        
+        lucide.createIcons();
+        document.getElementById("pageInfo").innerText = `Showing ${Math.min(total, (currentPage-1)*pageSize + 1)} to ${Math.min(total, currentPage*pageSize)} of ${total} entries`;
+    }
+
+    function changePage(p) {
+        const totalPages = Math.ceil(filteredSchedules.length / pageSize);
+        if (p < 1 || p > totalPages) return;
+        currentPage = p; 
+        renderTable();
+    }
+
+    function handleSearch() {
+        const q = document.getElementById("searchInput").value.toLowerCase();
+        filteredSchedules = allSchedules.filter(a => 
+            a.userName.toLowerCase().includes(q) || 
+            a.scheduleWork.toLowerCase().includes(q)
+        );
+        currentPage = 1;
+        renderTable();
+    }
+
+    /* 3. MODAL LOGIC (ADD/EDIT) */
+    function openModal(item = null) {
+        document.getElementById("modalOverlay").style.display = "flex";
+        if (item) {
+            document.getElementById("modalTitle").innerText = "Edit Schedule";
+            document.getElementById("editScheduleId").value = item.scheduleId;
+            document.getElementById("userId").value = item.userId;
+            document.getElementById("scheduleWork").value = item.scheduleWork;
+            document.getElementById("scheduleDate").value = item.scheduleDate.split('T')[0]; // Ensure generic date format
+            document.getElementById("startTime").value = item.startTime;
+            document.getElementById("endTime").value = item.endTime;
+            document.getElementById("status").value = item.status;
+            document.getElementById("extraInfo").value = item.extraInfo || "";
+        } else {
+            document.getElementById("apptForm").reset();
+            document.getElementById("editScheduleId").value = "";
+            document.getElementById("modalTitle").innerText = "New Schedule";
+            document.getElementById("scheduleDate").value = new Date().toISOString().split('T')[0];
+            
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+            document.getElementById("startTime").value = timeStr;
+            document.getElementById("status").value = 'pending';
+        }
+    }
+
+    function closeModal() { document.getElementById("modalOverlay").style.display = "none"; }
+
+    /* 4. FORM SUBMISSION (CREATE/UPDATE) */
+    document.getElementById("apptForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const scheduleId = document.getElementById("editScheduleId").value;
+        const url = scheduleId ? `/receptionist/updateSchedule/${scheduleId}` : `/receptionist/addSchedule`;
+        
+        const payload = {
+            userId: document.getElementById("userId").value,
+            scheduleWork: document.getElementById("scheduleWork").value,
+            scheduleDate: document.getElementById("scheduleDate").value,
+            startTime: document.getElementById("startTime").value,
+            endTime: document.getElementById("endTime").value,
+            status: document.getElementById("status").value,
+            extraInfo: document.getElementById("extraInfo").value
+        };
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeModal();
+                showToast("Schedule saved successfully!", "success");
+                loadSchedules();
+            } else {
+                const err = await res.json();
+                showToast(err.message || "Error saving schedule", "error");
+            }
+        } catch(e) { showToast("Network error", "error"); }
+    };
+
+    /* 5. DELETE */
+    async function deleteSchedule(id) {
+        if(!confirm("Are you sure you want to delete this schedule?")) return;
+
+        try {
+            const res = await fetch(`/receptionist/deleteSchedule/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast("Schedule deleted", "success");
+                loadSchedules();
+            } else {
+                showToast("Failed to delete", "error");
+            }
+        } catch(e) { showToast("Error deleting", "error"); }
+    }
+
+    /* 6. UTILS */
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('active');
+        document.querySelector('.sidebar-overlay').classList.toggle('active');
+    }
+
+    function formatDate(dateStr) {
+        if(!dateStr) return '';
+        return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = `toast show ${type}`;
+        setTimeout(() => toast.className = 'toast', 3000);
+    }
+
+    async function logout() { await fetch("/auth/logout", {method:"POST"}); window.location="/"; }
+
+    init();
+</script>
+
+</body>
+</html>

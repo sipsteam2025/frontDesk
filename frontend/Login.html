@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>officeFrontDesk - Portal Login</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+:root { --primary:#0d9488; --bg:#f1f5f9; }
+
+*{box-sizing:border-box}
+body{
+    font-family:Poppins,sans-serif;background:var(--bg);
+    height:100vh;display:flex;justify-content:center;align-items:center;margin:0;
+}
+
+.login-card{
+    background:#fff;width:400px;padding:35px;border-radius:20px;
+    box-shadow:0 15px 35px rgba(0,0,0,.1);
+}
+
+h1{text-align:center;color:var(--primary);margin-bottom:25px}
+
+.tabs{
+    display:flex;background:#f1f5f9;border-radius:10px;padding:5px;margin-bottom:25px;
+}
+.tab-btn{
+    flex:1;border:none;padding:10px;border-radius:8px;cursor:pointer;
+    font-weight:600;color:#64748b;background:none;
+}
+.tab-btn.active{
+    background:#fff;color:var(--primary);box-shadow:0 2px 10px rgba(0,0,0,.05);
+}
+
+.form-group{margin-bottom:18px;position:relative}
+label{font-size:.85rem;font-weight:600;color:#475569;margin-bottom:6px;display:block}
+
+input{
+    width:100%;padding:12px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;
+}
+input:focus{border-color:var(--primary)}
+
+.suggestions-box{
+    position:absolute;top:70px;left:0;width:100%;background:#fff;
+    border:1px solid #e2e8f0;border-radius:8px;z-index:100;
+    max-height:200px;overflow-y:auto;display:none;
+}
+.suggestion-item{padding:10px 15px;cursor:pointer}
+.suggestion-item:hover{background:#f1f5f9;color:var(--primary)}
+.suggestion-item span{font-size:12px;color:#94a3b8}
+
+.password-wrap{position:relative}
+.toggle-eye{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    cursor:pointer;color:#64748b;
+}
+
+.btn{
+    width:100%;padding:12px;background:var(--primary);color:#fff;border:none;
+    border-radius:8px;font-weight:600;font-size:1rem;cursor:pointer;margin-top:10px;
+}
+
+.forgot-btn{text-align:center;margin-top:12px;color:var(--primary);cursor:pointer}
+.error-msg{color:#ef4444;font-size:.8rem;margin-top:10px;text-align:center;display:none}
+</style>
+</head>
+
+<body>
+
+<div class="login-card">
+<h1>Office FrontDesk</h1>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="setMode('user',this)">Staff Login</button>
+    <button class="tab-btn" onclick="setMode('receptionist',this)">Front Desk</button>
+</div>
+
+<form id="loginForm">
+
+<!-- COMPANY -->
+<div class="form-group" id="companyGroup">
+    <label>Company</label>
+    <input type="text" id="companySearch" placeholder="Type Company Name or ID..." autocomplete="off">
+    <input type="hidden" id="selectedCompanyId">
+    <div id="suggestions" class="suggestions-box"></div>
+</div>
+
+<!-- USER ID (ONLY STAFF) -->
+<div class="form-group" id="userGroup">
+    <label>User ID</label>
+    <input type="text" id="loginId" placeholder="Enter User ID (or Admin)" autocomplete="off">
+</div>
+
+<!-- PASSWORD -->
+<div class="form-group password-wrap">
+    <label>Password</label>
+    <input type="password" id="password" required>
+    <i class="fa-solid fa-eye toggle-eye" onclick="togglePassword()"></i>
+</div>
+
+<button type="submit" class="btn">Login</button>
+
+<a class="forgot-btn" href="/resetPassword/forgetPasswordPage">Forgot Password?</a>
+<div id="errorBox" class="error-msg"></div>
+
+</form>
+</div>
+
+<script>
+let currentMode='user';
+
+const loginIdInput=document.getElementById('loginId');
+const companyInput=document.getElementById('companySearch');
+const suggestionsBox=document.getElementById('suggestions');
+const selectedCompanyId=document.getElementById('selectedCompanyId');
+const companyGroup=document.getElementById('companyGroup');
+const userGroup=document.getElementById('userGroup');
+
+function setMode(mode,btn){
+    currentMode=mode;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+
+    loginIdInput.value="";
+    companyInput.value="";
+    selectedCompanyId.value="";
+
+    if(mode==='receptionist'){
+        userGroup.style.display="none";     // ❌ no user id
+        companyGroup.style.display="block";
+    }else{
+        userGroup.style.display="block";    // ✅ staff has user id
+        companyGroup.style.display="block";
+    }
+}
+
+/* ADMIN → NO COMPANY */
+loginIdInput.addEventListener('input',()=>{
+    if(loginIdInput.value.trim().toLowerCase()==='admin'){
+        companyGroup.style.display='none';
+        selectedCompanyId.value="";
+    }else if(currentMode==='user'){
+        companyGroup.style.display='block';
+    }
+});
+
+/* COMPANY SEARCH */
+companyInput.addEventListener('input',async()=>{
+    const q=companyInput.value.trim();
+    if(q.length<1){suggestionsBox.style.display="none";return;}
+
+    try{
+        const res=await fetch(`/auth/companies/search?q=${encodeURIComponent(q)}`);
+        const companies=await res.json();
+
+        if(companies.length){
+            suggestionsBox.innerHTML=companies.map(c=>`
+                <div class="suggestion-item" onclick="selectCompany('${c.companyId}','${c.companyName}')">
+                    ${c.companyName} <span>(${c.companyId})</span>
+                </div>`).join('');
+            suggestionsBox.style.display="block";
+        }else suggestionsBox.style.display="none";
+    }catch(err){console.error(err);}
+});
+
+function selectCompany(id,name){
+    companyInput.value=name;
+    selectedCompanyId.value=id;
+    suggestionsBox.style.display="none";
+}
+
+/* PASSWORD TOGGLE */
+function togglePassword(){
+    const p=document.getElementById('password');
+    p.type=p.type==="password"?"text":"password";
+}
+
+/* SUBMIT */
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const errorBox=document.getElementById('errorBox');
+    errorBox.style.display='none';
+
+    const userId=loginIdInput.value.trim();
+    const companyId=selectedCompanyId.value;
+    const password=document.getElementById('password').value;
+
+    if(currentMode==='user'){
+        if(!userId){errorBox.innerText="User ID required";errorBox.style.display='block';return;}
+        if(userId.toLowerCase()!=='admin' && !companyId){
+            errorBox.innerText="Select company";errorBox.style.display='block';return;
+        }
+    }
+
+    if(currentMode==='receptionist' && !companyId){
+        errorBox.innerText="Select company";errorBox.style.display='block';return;
+    }
+
+    const payload={ userId, companyId, password, loginType:currentMode };
+
+    try{
+        const res=await fetch('/auth/login',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(payload)
+        });
+        const data=await res.json();
+        if(res.ok) window.location.href=data.redirectUrl;
+        else{errorBox.innerText=data.error;errorBox.style.display='block';}
+    }catch{
+        errorBox.innerText="Server error";errorBox.style.display='block';
+    }
+});
+
+
+
+document.addEventListener('click',e=>{
+    if(!companyInput.contains(e.target)) suggestionsBox.style.display="none";
+});
+</script>
+
+</body>
+</html>

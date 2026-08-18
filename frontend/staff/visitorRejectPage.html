@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reject Visitor</title>
+    <style>
+        body { font-family: Arial; background:#f8fafc; padding:40px; }
+        .card { background:white; padding:30px; max-width:400px; margin:auto; border-radius:10px; }
+        textarea { width:100%; padding:10px; }
+        button { padding:10px 20px; background:#dc3545; color:white; border:none; border-radius:5px; cursor:pointer; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h3>Reject Visitor</h3>
+    <p>Please provide a reason for rejection:</p>
+
+    <!-- Removed action to prevent accidental refresh -->
+    <form onsubmit="return false;">
+        <!-- ID fixed to match JS (rejectReason) -->
+        <textarea name="rejectReason" id="rejectReason" placeholder="Enter reason here..."></textarea>
+        <br><br>
+        <!-- Added type="button" to prevent form submission/reload -->
+        <button type="button" id="subBtn">Submit Rejection</button>
+    </form>
+</div>
+
+<script>
+let entryId = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Get entryId from URL
+    const params = new URLSearchParams(window.location.search);
+    entryId = params.get('entryId');
+
+    if (!entryId) {
+        alert("Invalid request: entryId missing from URL");
+        return;
+    }
+
+    // 2. Setup Button Listener inside DOMContentLoaded
+    const submitBtn = document.getElementById('subBtn');
+    
+    submitBtn.addEventListener('click', (e) => {
+        // Prevent any default form action
+        e.preventDefault();
+
+        const rejectReasonInput = document.getElementById('rejectReason'); // Fixed ID casing
+        const rejectReason = rejectReasonInput.value.trim() || 'NA';
+
+        const encodedReason = encodeURIComponent(rejectReason);
+
+        // 3. Redirect
+        const finalUrl = `https://frontdesk.sipss.in/staff/visitor/action/${entryId}/rejected?rejectReason=${encodedReason}`;
+        
+        console.log("Redirecting to:", finalUrl);
+        window.location.href = finalUrl;
+    });
+});
+</script>
+
+</body>
+</html>

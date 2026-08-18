@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Vishwakarma ERP | Edit Company</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #0d9488;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg); padding: 2rem; color: var(--text); }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: var(--card);
+            padding: 2.5rem;
+            border-radius: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 { text-align: center; margin-bottom: 2rem; font-weight: 600; color: var(--primary); }
+
+        .form-group { margin-bottom: 1.4rem; }
+        label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        .readonly { background: #f8fafc; cursor: not-allowed; color: #94a3b8; }
+
+        .actions { display: flex; gap: 1rem; margin-top: 2rem; }
+        .btn { flex: 1; padding: 0.8rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+        .save { background: var(--primary); color: white; }
+        .cancel { background: #e5e7eb; color: #4b5563; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Edit Company</h1>
+
+    <form id="editForm">
+        <div class="form-group">
+            <label>Company ID (Unique)</label>
+            <input type="text" id="companyId" class="readonly" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Company Name</label>
+            <input type="text" id="companyName" required>
+        </div>
+
+        <div class="form-group">
+            <label>Company Email</label>
+            <input type="email" id="company_email" required>
+        </div>
+
+        <div class="form-group">
+            <label>Company Phone</label>
+            <input type="text" id="company_phone">
+        </div>
+
+        <div class="grid">
+            <div class="form-group">
+                <label>Subscription Start</label>
+                <input type="date" id="subscription_start_date">
+            </div>
+            <div class="form-group">
+                <label>Subscription End</label>
+                <input type="date" id="subscription_end_date">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Account Status</label>
+            <select id="status">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Created Date</label>
+            <input type="text" id="created_at" class="readonly" readonly>
+        </div>
+
+        <div class="actions">
+            <button type="button" class="btn cancel" onclick="goBack()">Cancel</button>
+            <button type="submit" class="btn save">Update Company</button>
+        </div>
+    </form>
+</div>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const companyId = params.get("companyId");
+
+    /* API Fetch Wrapper */
+    async function authFetch(url, options = {}) {
+        const res = await fetch(url, options);
+        if (res.status === 401) {
+            window.location.href = "/";
+            return;
+        }
+        return await res.json();
+    }
+
+    /* Load Existing Data */
+    async function loadCompany() {
+        try {
+            const c = await authFetch(`/admin/CompanyDataForAdmin?companyId=${companyId}`);
+
+            document.getElementById("companyId").value = c.companyId;
+            document.getElementById("companyName").value = c.companyName || "";
+            document.getElementById("companyEmail").value = c.companyEmail || "";
+            document.getElementById("companyPhone").value = c.companyPhone || "";
+            document.getElementById("status").value = c.status || "active";
+
+            if (c.subscriptionStartDate)
+                document.getElementById("subscriptionStartDate").value = c.subscriptionStartDate.split('T')[0];
+
+            if (c.subscriptionEndDate)
+                document.getElementById("subscriptionEndDate").value = c.subscriptionEndDate.split('T')[0];
+
+            document.getElementById("createdAt").value = new Date(c.createdAt).toLocaleString();
+
+        } catch (err) {
+            console.error(err);
+            alert("Failed to load company data.");
+        }
+    }
+
+    /* Form Submit (Update) */
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const body = {
+            companyName: document.getElementById("companyName").value,
+            companyEmail: document.getElementById("companyEmail").value,
+            companyPhone: document.getElementById("companyPhone").value,
+            subscriptionStartDate: document.getElementById("subscriptionStartDate").value,
+            subscriptionEndDate: document.getElementById("subscriptionEndDate").value,
+            status: document.getElementById("status").value
+        };
+
+        try {
+            const res = await fetch(`/admin/AdminUpdateCompany?companyId=${companyId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+
+            if (res.ok) {
+                alert("Company updated successfully!");
+                window.location.href = "/admin/dashboard";
+            } else {
+                const errData = await res.json();
+                alert(errData.error || "Update failed");
+            }
+
+        } catch (err) {
+            console.error(err);
+            alert("Failed to connect to server");
+        }
+    });
+
+    function goBack() {
+        window.location.href = "/admin/dashboard";
+    }
+
+    if (companyId) {
+        loadCompany();
+    } else {
+        alert("No Company ID provided.");
+        window.location.href = "/admin/dashboard";
+    }
+</script>
+
+</body>
+</html>

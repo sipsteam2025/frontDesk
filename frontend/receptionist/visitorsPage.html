@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>officeFrontDesk | Visitor Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #ccfbf1;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; transition: all 0.2s ease; }
+        
+        body {
+            background: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container { display: flex; min-height: 100vh; position: relative; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 24px; z-index: 100;
+            height: 100vh; position: sticky; top: 0;
+        }
+        
+        /* MOBILE OVERLAY & SIDEBAR RESPONSIVENESS */
+        @media (max-width: 1024px) {
+            .sidebar { 
+                position: fixed; 
+                left: 0; 
+                top: 0; 
+                bottom: 0; 
+                transform: translateX(-100%); 
+                box-shadow: var(--shadow-md); 
+                transition: transform 0.3s ease;
+            }
+            .sidebar.active { transform: translateX(0); }
+            .sidebar-overlay { 
+                position: fixed; 
+                inset: 0; 
+                background: rgba(0,0,0,0.5); 
+                z-index: 90; 
+                display: none; 
+            }
+            .sidebar-overlay.active { display: block; }
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; padding-left: 10px; }
+        .brand-logo-img { width: 40px; height: 40px; background: var(--primary-light); color: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .brand-text h2 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+        
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; color: var(--text-muted); text-decoration: none; font-weight: 500; cursor: pointer; }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: var(--shadow-md); }
+        .logout-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; background: #fef2f2; color: var(--danger); border: 1px solid #fee2e2; border-radius: 12px; cursor: pointer; font-weight: 600; margin-top: auto; }
+
+        /* MAIN CONTENT */
+        .main-content {
+            flex: 1;
+            padding: 25px;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        /* MOBILE HEADER */
+        .mobile-top-bar {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            margin: -25px -25px 20px -25px;
+        }
+
+        @media (max-width: 1024px) {
+            .mobile-top-bar { display: flex; }
+        }
+
+        /* KPI SECTION */
+        .kpi-row { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
+            gap: 15px; 
+            margin-bottom: 25px;
+        }
+        .kpi-card { background: white; padding: 15px; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+        .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px; text-transform: uppercase; }
+        .kpi-value { font-size: 20px; font-weight: 700; color: var(--text-main); }
+        .kpi-card.pending { border-left: 4px solid var(--warning); }
+        .kpi-card.approved { border-left: 4px solid var(--info); }
+        .kpi-card.visited { border-left: 4px solid var(--success); }
+        .kpi-card.rejected { border-left: 4px solid var(--danger); }
+
+        .page-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .action-bar { 
+            background: var(--bg-card); 
+            padding: 16px; 
+            border-radius: 16px; 
+            border: 1px solid var(--border); 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 12px; 
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .filters-group { display: flex; gap: 12px; flex: 1; flex-wrap: wrap; }
+        .input-wrapper { position: relative; flex: 1; min-width: 180px; }
+        
+        @media (max-width: 600px) {
+            .input-wrapper { min-width: 100%; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .btn-primary, .btn-outline, .btn-excel { width: 100%; justify-content: center; }
+        }
+
+        .input-wrapper input, .input-wrapper select { width: 100%; padding: 10px 12px 10px 35px; border-radius: 10px; border: 1px solid var(--border); outline: none; font-size: 14px; }
+        .input-icon { position: absolute; left: 10px; top: 12px; color: var(--text-muted); pointer-events: none; }
+
+        .btn-primary { background: var(--primary); color: white; border: none; padding: 11px 20px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+        .btn-outline { background: white; border: 1px solid var(--border); padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px;}
+        .btn-excel { background: #15803d; color: white; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .btn-excel:hover { background: #166534; }
+
+        /* TABLE CONTAINER - SCROLLABLE FOR MOBILE */
+        .table-container { 
+            background: var(--bg-card); 
+            border-radius: 16px; 
+            border: 1px solid var(--border); 
+            overflow: hidden; 
+            box-shadow: var(--shadow-sm); 
+            width: 100%;
+        }
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto; /* This enables horizontal scrolling on mobile */
+            -webkit-overflow-scrolling: touch;
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; } /* Ensures table doesn't squish too much */
+        th { text-align: left; padding: 14px 20px; font-size: 12px; color: var(--text-muted); background: #f8fafc; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        td { padding: 14px 20px; border-bottom: 1px solid #f1f5f9; font-size: 14px; vertical-align: middle; }
+
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+        .status-pending { background: #fff7ed; color: #c2410c; }
+        .status-approved { background: #eff6ff; color: #1d4ed8; }
+        .status-visited { background: #f0fdf4; color: #15803d; }
+        .status-rejected { background: #fef2f2; color: #b91c1c; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
+        .modal-card { background: white; width: 100%; max-width: 600px; border-radius: 20px; display: flex; flex-direction: column; max-height: 95vh; }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        @media (max-width: 480px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .form-grid > .form-group { grid-column: span 1 !important; }
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-control { padding: 10px; border-radius: 8px; border: 1px solid var(--border); outline: none; font-size: 14px; }
+        .modal-footer { padding: 15px 20px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+        /* PAGINATION */
+        .pagination-footer { padding: 15px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+        .pg-btn { width: 32px; height: 32px; border: 1px solid var(--border); background: white; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .pg-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 24px; border-radius: 8px; color: white; opacity: 0; transition: 0.3s; z-index: 2000; }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<div id="toast" class="toast"></div>
+
+<div class="app-container">
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-logo-img"><i data-lucide="building-2"></i></div>
+            <div class="brand-text">
+                <h2>Office<span style="color:var(--primary)">Desk</span></h2>
+                <span>Front Desk</span>
+            </div>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item" onclick="window.location='/receptionist/dashboard'"><i data-lucide="layout-dashboard"></i> Dashboard</li>
+            <li class="nav-item active"><i data-lucide="users"></i> Visitors</li>
+            <li class="nav-item" onclick="window.location='/receptionist/schedulesPage'"><i data-lucide="calendar-days"></i> Schedules</li>
+            <li class="nav-item" onclick="window.location='/receptionist/usersPage'"><i data-lucide="user-cog"></i> Staff</li>
+        </ul>
+        <button class="logout-btn" onclick="logout()"><i data-lucide="log-out"></i> Logout</button>
+    </aside>
+
+    <main class="main-content">
+        <!-- Mobile Top Nav -->
+        <div class="mobile-top-bar">
+            <div class="brand" style="margin-bottom:0">
+                <div class="brand-logo-img" style="width:30px; height:30px;"><i data-lucide="building-2" size="18"></i></div>
+                <h2 style="font-size:16px;">Office<span style="color:var(--primary)">Desk</span></h2>
+            </div>
+            <button onclick="toggleSidebar()" style="background:none; border:none; color:var(--text-main); cursor:pointer;">
+                <i data-lucide="menu"></i>
+            </button>
+        </div>
+
+        <div class="page-header">
+            <div>
+                <h1>Visitor Management</h1>
+                <p style="color:var(--text-muted)">Manage and track all guest entries.</p>
+            </div>
+            <button class="btn-primary" onclick="openModal()">
+                <i data-lucide="plus"></i> New Visitor
+            </button>
+        </div>
+
+        <!-- KPI CARDS -->
+        <div class="kpi-row">
+            <div class="kpi-card">
+                <span class="kpi-label">Filtered</span>
+                <span class="kpi-value" id="countTotal">0</span>
+            </div>
+            <div class="kpi-card pending">
+                <span class="kpi-label">Pending</span>
+                <span class="kpi-value" id="countPending">0</span>
+            </div>
+            <div class="kpi-card approved">
+                <span class="kpi-label">Approved</span>
+                <span class="kpi-value" id="countApproved">0</span>
+            </div>
+            <div class="kpi-card visited">
+                <span class="kpi-label">Visited</span>
+                <span class="kpi-value" id="countVisited">0</span>
+            </div>
+            <div class="kpi-card rejected">
+                <span class="kpi-label">Rejected</span>
+                <span class="kpi-value" id="countRejected">0</span>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <div class="filters-group">
+                <div class="input-wrapper">
+                    <i data-lucide="search" size="16" class="input-icon"></i>
+                    <input type="text" id="searchVisitor" placeholder="Search name or phone..." onkeyup="handleFilterChange()">
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="user" size="16" class="input-icon"></i>
+                    <select id="filterHost" onchange="handleFilterChange()">
+                        <option value="all">All Hosts</option>
+                    </select>
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="filter" size="16" class="input-icon"></i>
+                    <select id="filterStatus" onchange="handleFilterChange()">
+                        <option value="all">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="visited">Visited</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar" size="16" class="input-icon"></i>
+                    <input type="date" id="filterStartDate" onchange="handleFilterChange()" title="Start Date">
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar-range" size="16" class="input-icon"></i>
+                    <input type="date" id="filterEndDate" onchange="handleFilterChange()" title="End Date">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-excel" onclick="exportToExcel()">
+                    <i data-lucide="download"></i> Export
+                </button>
+                <button class="btn-outline" onclick="resetFilters()">Reset</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Type</th>
+                            <th>Date & Time</th>
+                            <th>Visitor Details</th>
+                            <th>Host Staff</th>
+                            <th>Status</th>
+                            <th style="text-align:right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="visitorTableBody">
+                        <tr><td colspan="7"><div class="loader"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination-footer">
+                <div id="pageInfo" style="font-size:13px; color:var(--text-muted)">Showing 0 entries</div>
+                <div id="paginationBtns" style="display:flex; gap:6px;"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL -->
+<div id="modalOverlay" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modalTitle">New Visitor Entry</h3>
+            <button onclick="closeModal()" style="background:none; border:none; cursor:pointer;"><i data-lucide="x"></i></button>
+        </div>
+        <form id="visitorForm" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+            <input type="hidden" id="editEntryId">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Visitor Type*</label>
+                        <select id="visitorType" class="form-control">
+                            <option value="new">New / Walk-in</option>
+                            <option value="scheduled">Scheduled</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Visitor Name*</label>
+                        <input type="text" id="visitorName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number*</label>
+                        <input type="tel" id="visitorPhone" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Host Staff Member</label>
+                        <select id="hostUserId" class="form-control"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Visit Date*</label>
+                        <input type="date" id="visitDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Visit Time*</label>
+                        <input type="time" id="visitTime" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Visit Purpose / Reason</label>
+                        <input type="text" id="reason" class="form-control">
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Entry Status</label>
+                        <select id="entryStatus" class="form-control" onchange="toggleRejectReasonField()">
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="visited">Visited</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <!-- Reject Reason Field -->
+                    <div class="form-group" id="rejectReasonBox" style="grid-column: span 2; display: none;">
+                        <label style="color: var(--danger);">Rejection Reason*</label>
+                        <input type="text" id="rejectReason" class="form-control" placeholder="Provide reason for rejection...">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+    
+    let allEntries = [];
+    let filteredEntries = [];
+    let currentPage = 1;
+    const pageSize = 50;
+
+    async function init() {
+        await loadHosts();
+        await fetchData();
+    }
+
+    async function loadHosts() {
+        try {
+            const res = await fetch("/receptionist/staffList");
+            const data = await res.json();
+            
+            const modalSelect = document.getElementById("hostUserId");
+            const filterSelect = document.getElementById("filterHost");
+            
+            const optionsHtml = data.map(u => `<option value="${u.userId}">${u.userName}</option>`).join('');
+            
+            modalSelect.innerHTML = '<option value="">Select Host...</option>' + optionsHtml;
+            filterSelect.innerHTML = '<option value="all">All Hosts</option>' + optionsHtml;
+            
+        } catch (e) { console.error("Hosts load error", e); }
+    }
+
+    async function fetchData() {
+        try {
+            const res = await fetch("/receptionist/allEntries");
+            allEntries = await res.json();
+            allEntries.sort((a,b) => new Date(b.visitDate) - new Date(a.visitDate));
+            handleFilterChange();
+        } catch (e) {
+            document.getElementById("visitorTableBody").innerHTML = "<tr><td colspan='7' style='text-align:center'>Error loading data.</td></tr>";
+        }
+    }
+
+    function toggleRejectReasonField() {
+        const status = document.getElementById("entryStatus").value;
+        const box = document.getElementById("rejectReasonBox");
+        const input = document.getElementById("rejectReason");
+        if(status === "rejected") {
+            box.style.display = "block";
+            input.setAttribute("required", "true");
+        } else {
+            box.style.display = "none";
+            input.removeAttribute("required");
+        }
+    }
+
+    function handleFilterChange() {
+        const search = document.getElementById("searchVisitor").value.toLowerCase();
+        const status = document.getElementById("filterStatus").value;
+        const host = document.getElementById("filterHost").value;
+        const startDate = document.getElementById("filterStartDate").value;
+        const endDate = document.getElementById("filterEndDate").value;
+
+        filteredEntries = allEntries.filter(v => {
+            const matchesSearch = (v.visitorName || "").toLowerCase().includes(search) || (v.visitorPhone || "").includes(search);
+            const matchesStatus = status === 'all' || v.status.toLowerCase() === status.toLowerCase();
+            const matchesHost = host === 'all' || (v.userId && v.userId.toString() === host.toString());
+            
+            // Date Range Logic: Record date must be >= start and <= end (if provided)
+            // v.visitDate is usually in YYYY-MM-DD or ISO format
+            const entryDate = v.visitDate.split('T')[0];
+            const matchesDate = (!startDate || entryDate >= startDate) && (!endDate || entryDate <= endDate);
+            
+            return matchesSearch && matchesStatus && matchesHost && matchesDate;
+        });
+
+        updateKPIs(filteredEntries);
+        currentPage = 1;
+        renderTable();
+    }
+
+    function updateKPIs(data) {
+        const counts = { total: data.length, pending: 0, approved: 0, visited: 0, rejected: 0 };
+        data.forEach(item => {
+            const s = item.status.toLowerCase();
+            if(counts.hasOwnProperty(s)) counts[s]++;
+        });
+
+        document.getElementById("countTotal").innerText = counts.total;
+        document.getElementById("countPending").innerText = counts.pending;
+        document.getElementById("countApproved").innerText = counts.approved;
+        document.getElementById("countVisited").innerText = counts.visited;
+        document.getElementById("countRejected").innerText = counts.rejected;
+    }
+
+    function renderTable() {
+        const start = (currentPage - 1) * pageSize;
+        const paginated = filteredEntries.slice(start, start + pageSize);
+        const tbody = document.getElementById("visitorTableBody");
+
+        if(paginated.length === 0) {
+            tbody.innerHTML = "<tr><td colspan='7' style='text-align:center; padding:40px;'>No visitors found.</td></tr>";
+            document.getElementById("paginationBtns").innerHTML = "";
+            return;
+        }
+
+        tbody.innerHTML = paginated.map((v, i) => `
+            <tr>
+                <td>${start + i + 1}</td>
+                <td><span style="font-weight:600; color:${v.visitorType === 'new' ? '#3b82f6' : '#d97706'}">${v.visitorType}</span></td>
+                <td><strong>${new Date(v.visitDate).toLocaleDateString('en-in')}</strong><br><small>${v.visitTime}</small></td>
+                <td><strong>${v.visitorName}</strong><br><small>${v.visitorPhone}</small></td>
+                <td>${v.userName || '-'}</td>
+                <td><span class="status-badge status-${v.status.toLowerCase()}">${v.status}</span></td>
+                <td style="text-align:right">
+                    <div style="display:flex; justify-content:flex-end; gap:5px;">
+                        <button class="pg-btn" onclick='openModal(${JSON.stringify(v)})'><i data-lucide="edit-2" size="14"></i></button>
+                        <button class="pg-btn" style="color:var(--danger)" onclick="deleteEntry('${v.entryId}')"><i data-lucide="trash-2" size="14"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+        
+        lucide.createIcons();
+        renderPagination();
+    }
+
+    function renderPagination() {
+        const total = filteredEntries.length;
+        const totalPages = Math.ceil(total / pageSize);
+        const container = document.getElementById("paginationBtns");
+        container.innerHTML = "";
+
+        if(totalPages <= 1) return;
+
+        for(let i=1; i<=totalPages; i++) {
+            container.innerHTML += `<button class="pg-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+        }
+
+        const startIdx = (currentPage - 1) * pageSize + 1;
+        const endIdx = Math.min(currentPage * pageSize, total);
+        document.getElementById("pageInfo").innerText = `Showing ${startIdx} to ${endIdx} of ${total} entries`;
+    }
+
+    function changePage(p) {
+        currentPage = p;
+        renderTable();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openModal(item = null) {
+        const form = document.getElementById("visitorForm");
+        form.reset();
+        document.getElementById("modalOverlay").style.display = "flex";
+
+        if(item) {
+            document.getElementById("modalTitle").innerText = "Edit Visitor Record";
+            document.getElementById("editEntryId").value = item.entryId;
+            document.getElementById("visitorType").value = item.visitorType;
+            document.getElementById("visitorName").value = item.visitorName;
+            document.getElementById("visitorPhone").value = item.visitorPhone;
+            document.getElementById("hostUserId").value = item.userId || "";
+            document.getElementById("visitDate").value = item.visitDate.split('T')[0];
+            document.getElementById("visitTime").value = item.visitTime;
+            document.getElementById("reason").value = item.reason || "";
+            document.getElementById("entryStatus").value = item.status;
+            
+            if(item.status === "rejected") {
+                document.getElementById("rejectReasonBox").style.display = "block";
+                document.getElementById("rejectReason").value = item.rejectReason || "";
+            } else {
+                document.getElementById("rejectReasonBox").style.display = "none";
+            }
+        } else {
+            document.getElementById("modalTitle").innerText = "Add New Visitor";
+            document.getElementById("editEntryId").value = "";
+            document.getElementById("visitDate").value = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            document.getElementById('visitTime').value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            document.getElementById("entryStatus").value = "pending";
+            document.getElementById("rejectReasonBox").style.display = "none";
+        }
+    }
+
+    function closeModal() { document.getElementById("modalOverlay").style.display = "none"; }
+
+    document.getElementById("visitorForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("editEntryId").value;
+        const status = document.getElementById("entryStatus").value;
+        
+        const payload = {
+            visitorType: document.getElementById("visitorType").value,
+            visitorName: document.getElementById("visitorName").value,
+            visitorPhone: document.getElementById("visitorPhone").value,
+            hostUserId: document.getElementById("hostUserId").value,
+            visitDate: document.getElementById("visitDate").value,
+            visitTime: document.getElementById("visitTime").value,
+            reason: document.getElementById("reason").value,
+            status: status,
+            comments: ""
+        };
+
+        if(status === "rejected") {
+            payload.rejectReason = document.getElementById("rejectReason").value;
+        }
+
+        const url = id ? `/receptionist/updateVisitor/${id}` : `/receptionist/addVisitor`;
+        
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if(res.ok) {
+                showToast("Record saved successfully!", "success");
+                closeModal();
+                fetchData();
+            } else {
+                showToast("Error saving record", "error");
+            }
+        } catch (e) { showToast("Network error", "error"); }
+    };
+
+    async function deleteEntry(id) {
+        if(!confirm("Delete this record permanently?")) return;
+        try {
+            const res = await fetch(`/receptionist/deleteVisitor/${id}`, { method: 'DELETE' });
+            if(res.ok) {
+                showToast("Deleted successfully", "success");
+                fetchData();
+            }
+        } catch (e) { showToast("Delete failed", "error"); }
+    }
+
+    function exportToExcel() {
+        if (filteredEntries.length === 0) {
+            showToast("No data to export", "error");
+            return;
+        }
+
+        const headers = ["Visitor Name", "Phone", "Type", "Date", "Time", "Host", "Status", "Reason"];
+        const rows = filteredEntries.map(v => [
+            v.visitorName,
+            v.visitorPhone,
+            v.visitorType,
+            new Date(v.visitDate).toLocaleDateString('en-in'),
+            v.visitTime,
+            v.userName || 'N/A',
+            v.status,
+            v.reason || ''
+        ]);
+
+        let csvContent = "data:text/csv;charset=utf-8," 
+            + headers.join(",") + "\n" 
+            + rows.map(e => e.join(",")).join("\n");
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `Visitors_Export_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function resetFilters() {
+        document.getElementById("searchVisitor").value = "";
+        document.getElementById("filterStatus").value = "all";
+        document.getElementById("filterHost").value = "all";
+        document.getElementById("filterStartDate").value = "";
+        document.getElementById("filterEndDate").value = "";
+        handleFilterChange();
+    }
+
+    function showToast(msg, type) {
+        const t = document.getElementById("toast");
+        t.innerText = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(() => t.className = "toast", 3000);
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('active');
+        document.getElementById('sidebarOverlay').classList.toggle('active');
+    }
+
+    async function logout() {
+        await fetch("/auth/logout", {method: "POST"});
+        window.location = "/";
+    }
+
+    init();
+</script>
+
+</body>
+</html>

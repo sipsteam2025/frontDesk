@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>officeFrontDesk | Visitor History</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --primary-light: #eef2ff;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --success: #10b981;
+            --success-bg: #f0fdf4;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --sidebar-width: 260px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; transition: all 0.2s ease; }
+        body { background: var(--bg-body); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        /* LAYOUT STRUCTURE */
+        .app-container { display: flex; height: 100vh; position: relative; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width); background: var(--bg-card); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 24px; z-index: 50;
+            height: 100%; transition: transform 0.3s ease;
+        }
+        
+        /* Mobile Sidebar Logic */
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed; left: 0; top: 0; bottom: 0;
+                transform: translateX(-100%);
+                box-shadow: var(--shadow-md);
+            }
+            .sidebar.active { transform: translateX(0); }
+            
+            .sidebar-overlay {
+                position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40;
+                display: none; opacity: 0; transition: opacity 0.3s;
+            }
+            .sidebar-overlay.active { display: block; opacity: 1; }
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; padding-left: 10px; }
+        .brand-logo-img {
+            width: 40px; height: 40px; background: var(--primary-light); color: var(--primary);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+        }
+        .brand-text h2 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+        .brand-text span { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+        
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            border-radius: 12px; color: var(--text-muted); text-decoration: none; font-weight: 500; cursor: pointer;
+        }
+        .nav-item:hover { background: var(--bg-body); color: var(--primary); }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: var(--shadow-md); }
+        .nav-item.active:hover { background: var(--primary-dark); }
+        
+        .sidebar-footer { margin-top: auto; }
+        .logout-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px;
+            background: #fef2f2; color: var(--danger); border: 1px solid #fee2e2; border-radius: 12px;
+            cursor: pointer; font-weight: 600; font-size: 14px;
+        }
+        .logout-btn:hover { background: var(--danger); color: white; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; overflow-y: auto; padding: 30px 40px; display: flex; flex-direction: column; gap: 25px; position: relative; }
+
+        /* HEADER */
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--text-main); }
+        
+        .header-title h1 { font-size: 24px; font-weight: 600; }
+        .header-title p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+        .btn-primary {
+            background: var(--primary); color: white; border: none; padding: 10px 20px;
+            border-radius: 10px; cursor: pointer; font-weight: 500; display: flex; gap: 8px; align-items: center; white-space: nowrap;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+
+        /* ACTION BAR (FILTERS) */
+        .action-bar {
+            background: var(--bg-card); padding: 16px; border-radius: 16px;
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+            display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between;
+        }
+        .filters-group { display: flex; gap: 15px; flex-wrap: wrap; flex: 1; }
+        .input-wrapper { position: relative; display: flex; align-items: center; flex: 1; min-width: 200px; }
+        .input-wrapper input, .input-wrapper select {
+            width: 100%; padding: 10px 14px; padding-left: 38px; border-radius: 10px; border: 1px solid var(--border);
+            outline: none; font-size: 14px; background: #f8fafc; color: var(--text-main);
+        }
+        .input-wrapper input:focus, .input-wrapper select:focus { border-color: var(--primary); background: #fff; }
+        .input-icon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
+        
+        .btn-outline {
+            background: white; border: 1px solid var(--border); color: var(--text-main);
+            padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 500;
+        }
+        .btn-outline:hover { background: var(--bg-body); }
+
+        /* TABLE */
+        .table-container {
+            background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm); display: flex; flex-direction: column; min-height: 400px; overflow: hidden;
+        }
+        .table-wrapper { flex: 1; overflow-x: auto; width: 100%; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        thead { background: #f8fafc; }
+        th { text-align: left; padding: 16px 24px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        td { padding: 16px 24px; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: var(--text-main); vertical-align: middle; }
+        tr:hover td { background: #f8fafc; }
+
+        /* STATUS BADGES */
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; display: inline-block; }
+        .status-pending { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
+        .status-approved { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+        .status-visited { background: #f0fdf4; color: #15803d; border: 1px solid #dcfce7; }
+        .status-rejected { background: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2; }
+
+        /* ACTIONS */
+        .action-btns { display: flex; justify-content: flex-end; gap: 8px; }
+        .icon-btn {
+            background: white; border: 1px solid var(--border); border-radius: 8px;
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--text-muted); flex-shrink: 0;
+        }
+        .icon-btn:hover { color: var(--primary); border-color: var(--primary); }
+        .icon-btn.delete:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+        .icon-btn.approve:hover { color: var(--success); border-color: var(--success); background: var(--success-bg); }
+
+        /* PAGINATION */
+        .pagination-footer {
+            padding: 15px 24px; border-top: 1px solid var(--border); display: flex; 
+            justify-content: space-between; align-items: center; background: white; flex-wrap: wrap; gap: 10px;
+        }
+        .page-info { font-size: 13px; color: var(--text-muted); }
+        .pagination-btns { display: flex; gap: 6px; }
+        .pg-btn {
+            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; border: 1px solid var(--border); background: white; cursor: pointer; font-size: 13px;
+        }
+        .pg-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .pg-btn:hover:not(.active) { background: var(--bg-body); }
+        .pg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px;
+        }
+        .modal-card {
+            background: white; width: 100%; max-width: 600px; border-radius: 20px;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); overflow: hidden; animation: slideUp 0.3s ease;
+            max-height: 90vh; display: flex; flex-direction: column;
+        }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .modal-header h3 { font-size: 18px; font-weight: 600; }
+        
+        .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .full-width { grid-column: span 2; }
+        .form-group label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+        .form-control {
+            padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; outline: none; width: 100%;
+        }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+        .modal-footer {
+            padding: 16px 24px; background: #f8fafc; border-top: 1px solid var(--border);
+            display: flex; justify-content: flex-end; gap: 12px; flex-shrink: 0;
+        }
+
+        /* TOAST & LOADER */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; background: #333; color: white;
+            padding: 12px 24px; border-radius: 8px; z-index: 2000; transform: translateY(100px); opacity: 0;
+            transition: all 0.3s; box-shadow: var(--shadow-md);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        
+        .state-container { padding: 40px; text-align: center; color: var(--text-muted); }
+        .loader {
+            border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%;
+            width: 24px; height: 24px; animation: spin 1s linear infinite; margin: 0 auto 10px;
+        }
+
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .mobile-menu-btn { display: block; }
+            .main-content { padding: 20px; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .filters-group { flex-direction: column; width: 100%; }
+            .input-wrapper { width: 100%; }
+            .btn-outline { width: 100%; }
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            .pagination-footer { flex-direction: column; justify-content: center; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast">Action Successful</div>
+
+<div class="app-container">
+    
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-logo-img"><i data-lucide="briefcase" size="24"></i></div>
+            <div class="brand-text">
+                <h2>Staff<span style="color:var(--primary)">Portal</span></h2>
+                <span>Employee Access</span>
+            </div>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item" onclick="window.location.href='/staff/dashboard'">
+                <i data-lucide="layout-dashboard" size="20"></i> Dashboard
+            </li>
+            <li class="nav-item active" onclick="window.location.href='/staff/visitorsHistory'">
+                <i data-lucide="users" size="20"></i> Visitor History
+            </li>
+            <li class="nav-item" onclick="window.location.href='/staff/schedulesHistory'">
+                <i data-lucide="calendar-days" size="20"></i> Appt History
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="logout()">
+                <i data-lucide="log-out" size="18"></i> Logout
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        
+        <!-- HEADER -->
+        <div class="page-header">
+            <div class="header-left">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                    <i data-lucide="menu" size="24"></i>
+                </button>
+                <div class="header-title">
+                    <h1>Visitor History</h1>
+                    <p>View and manage all visitor logs assigned to you.</p>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="openModal('add')">
+                <i data-lucide="user-plus" size="18"></i> <span class="desktop-only">Log New Visitor</span>
+            </button>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div class="action-bar">
+            <div class="filters-group">
+                <div class="input-wrapper">
+                    <i data-lucide="search" size="16" class="input-icon"></i>
+                    <input type="text" id="search" placeholder="Search name or phone..." onkeyup="handleFilterChange()">
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="filter" size="16" class="input-icon"></i>
+                    <select id="statusFilter" onchange="handleFilterChange()">
+                        <option value="all">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="visited">Visited</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar" size="16" class="input-icon"></i>
+                    <input type="date" id="dateFilter" onchange="handleFilterChange()">
+                </div>
+            </div>
+            <button class="btn-outline" onclick="resetFilters()">Reset</button>
+        </div>
+
+        <!-- TABLE CARD -->
+        <div class="table-container">
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Type</th>
+                            <th>Date & Time</th>
+                            <th>Visitor Details</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th style="text-align:right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr><td colspan="7" class="state-container"><div class="loader"></div>Loading history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="pagination-footer">
+                <div class="page-info" id="pageInfo">Showing 0 entries</div>
+                <div class="pagination-btns" id="paginationBtns">
+                    <!-- JS Injected -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- MODAL FORM -->
+<div id="visitorModal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modalTitle">New Visitor Entry</h3>
+            <button style="background:none; border:none; cursor:pointer;" onclick="closeModal()">
+                <i data-lucide="x" size="20" style="color:var(--text-muted)"></i>
+            </button>
+        </div>
+        <form id="visitorForm" style="display: flex; flex-direction: column; flex: 1;overflow-y: scroll;">
+            <input type="hidden" id="entryId">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Visitor Type</label>
+                        <select id="visitorType" class="form-control" required>
+                            <option value="new">New / Walk-in</option>
+                            <option value="scheduled">Scheduled</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Visitor Name</label>
+                        <input type="text" id="visitorName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" id="visitorPhone" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="status" class="form-control">
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="visited">Visited</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Visit Date</label>
+                        <input type="date" id="visitDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Visit Time</label>
+                        <input type="time" id="visitTime" class="form-control" required>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Reason for Visit</label>
+                        <input type="text" id="reason" class="form-control">
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Staff Comments</label>
+                        <textarea id="comments" rows="2" class="form-control" style="resize:vertical"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save Entry</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+    
+    let allData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    const pageSize = 10;
+
+    async function loadHistory() {
+        const tbody = document.getElementById("historyBody");
+        tbody.innerHTML = `<tr><td colspan="7" class="state-container"><div class="loader"></div>Loading history...</td></tr>`;
+
+        try {
+            const response = await fetch("/staff/myVisitorsFullHistory");
+            if (!response.ok) throw new Error("Failed to fetch");
+            allData = await response.json();
+            allData.sort((a, b) => new Date(b.visitDate) - new Date(a.visitDate));
+            handleFilterChange();
+        } catch (err) {
+            console.error("Error loading visitors:", err);
+            tbody.innerHTML = `<tr><td colspan="7" class="state-container" style="color:var(--danger)">Error loading data.</td></tr>`;
+        }
+    }
+
+    function renderTable() {
+        const start = (currentPage - 1) * pageSize;
+        const end = start + pageSize;
+        const pageData = filteredData.slice(start, end);
+        const tbody = document.getElementById("historyBody");
+        
+        if(filteredData.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="state-container">No history found matching your filters.</td></tr>`;
+            document.getElementById("paginationBtns").innerHTML = "";
+            document.getElementById("pageInfo").innerText = "Showing 0 entries";
+            return;
+        }
+
+        tbody.innerHTML = pageData.map((v, index) => {
+            const sNo = start + index + 1;
+            const typeColor = v.visitorType === 'new' ? '#0ea5e9' : '#f59e0b';
+
+            return `
+            <tr>
+                <td style="font-weight: 500; color: var(--text-muted)">${sNo}</td>
+                <td>
+                    <span style="color:${typeColor}; font-weight:600; font-size:12px; text-transform:uppercase;">${v.visitorType || 'NEW'}</span>
+                </td>
+                <td>
+                    <div style="font-weight:600; color:var(--text-main)">${formatDate(v.visitDate)}</div>
+                    <div style="font-size:12px; color:var(--text-muted)">${v.visitTime}</div>
+                </td>
+                <td>
+                    <div style="font-weight:500">${v.visitorName}</div>
+                    <div style="font-size:12px; font-family:monospace; color:var(--text-muted)">${v.visitorPhone || 'No Phone'}</div>
+                </td>
+                <td style="color:var(--text-muted)">${v.reason || '-'}</td>
+                <td><span class="status-badge status-${v.status.toLowerCase()}">${v.status}</span></td>
+                <td>
+                    <div class="action-btns">
+                        <button class="icon-btn" onclick='openModal("edit", ${JSON.stringify(v)})' title="Edit">
+                            <i data-lucide="edit-3" size="14"></i>
+                        </button>
+                        ${v.status.toLowerCase() === 'pending' ? `
+                            <button class="icon-btn approve" onclick="approveVisitor(${v.entryId})" title="Approve">
+                                <i data-lucide="check" size="14"></i>
+                            </button>
+                        ` : ''}
+                        <button class="icon-btn delete" onclick="deleteVisitor(${v.entryId})" title="Delete">
+                            <i data-lucide="trash-2" size="14"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `}).join('');
+        
+        lucide.createIcons();
+        renderPagination(filteredData.length);
+    }
+
+    function renderPagination(total) {
+        const totalPages = Math.ceil(total / pageSize);
+        const container = document.getElementById("paginationBtns");
+        container.innerHTML = "";
+        
+        container.innerHTML += `<button class="pg-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})"><i data-lucide="chevron-left" size="14"></i></button>`;
+
+        let startPage = Math.max(1, currentPage - 1);
+        let endPage = Math.min(totalPages, currentPage + 1);
+        if (totalPages <= 3) { startPage = 1; endPage = totalPages; }
+
+        for(let i=startPage; i<=endPage; i++) {
+            container.innerHTML += `<button class="pg-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+        }
+
+        container.innerHTML += `<button class="pg-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})"><i data-lucide="chevron-right" size="14"></i></button>`;
+        
+        lucide.createIcons();
+        document.getElementById("pageInfo").innerText = `Showing ${Math.min(total, (currentPage-1)*pageSize + 1)} to ${Math.min(total, currentPage*pageSize)} of ${total} entries`;
+    }
+
+    function changePage(p) {
+        const totalPages = Math.ceil(filteredData.length / pageSize);
+        if (p < 1 || p > totalPages) return;
+        currentPage = p; 
+        renderTable();
+    }
+
+    function handleFilterChange() {
+        const s = document.getElementById("search").value.toLowerCase();
+        const st = document.getElementById("statusFilter").value;
+        const dt = document.getElementById("dateFilter").value;
+
+        filteredData = allData.filter(v => {
+            const matchesSearch = v.visitorName.toLowerCase().includes(s) || (v.visitorPhone && v.visitorPhone.includes(s));
+            const matchesStatus = st === 'all' || v.status === st;
+            const matchesDate = !dt || v.visitDate === dt;
+            return matchesSearch && matchesStatus && matchesDate;
+        });
+
+        currentPage = 1;
+        renderTable();
+    }
+
+    function resetFilters() {
+        document.getElementById("search").value = "";
+        document.getElementById("statusFilter").value = "all";
+        document.getElementById("dateFilter").value = "";
+        handleFilterChange();
+    }
+
+    function openModal(mode, item = null) {
+        const form = document.getElementById("visitorForm");
+        form.reset();
+
+        if (mode === 'add') {
+            document.getElementById("modalTitle").innerText = "Log New Visitor";
+            document.getElementById("entryId").value = "";
+            const now = new Date();
+            document.getElementById("visitDate").value = now.toISOString().split('T')[0];
+            document.getElementById("visitTime").value = now.toTimeString().slice(0,5);
+            document.getElementById("status").value = 'pending';
+            document.getElementById("visitorType").value = 'new';
+        } else if (item) {
+            document.getElementById("modalTitle").innerText = "Edit Visitor Entry";
+            document.getElementById("entryId").value = item.entryId;
+            document.getElementById("visitorType").value = item.visitorType || 'new';
+            document.getElementById("visitorName").value = item.visitorName;
+            document.getElementById("visitorPhone").value = item.visitorPhone || "";
+            document.getElementById("status").value = item.status;
+            document.getElementById("visitDate").value = item.visitDate;
+            document.getElementById("visitTime").value = item.visitTime;
+            document.getElementById("reason").value = item.reason || "";
+            document.getElementById("comments").value = item.comments || "";
+        }
+        document.getElementById("visitorModal").style.display = "flex";
+    }
+
+    function closeModal() { document.getElementById("visitorModal").style.display = "none"; }
+
+    document.getElementById("visitorForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("entryId").value;
+        const payload = {
+            visitorType: document.getElementById("visitorType").value,
+            visitorName: document.getElementById("visitorName").value,
+            visitorPhone: document.getElementById("visitorPhone").value,
+            status: document.getElementById("status").value,
+            visitDate: document.getElementById("visitDate").value,
+            visitTime: document.getElementById("visitTime").value,
+            reason: document.getElementById("reason").value,
+            comments: document.getElementById("comments").value
+        };
+
+        const url = id ? `/staff/updateVisitor/${id}` : "/staff/addVisitor";
+        const method = id ? "POST" : "POST"; // Ensure this matches your backend route (often POST for updates in Express apps)
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                closeModal();
+                showToast("Entry saved successfully!", "success");
+                loadHistory();
+            } else {
+                showToast("Error saving visitor entry", "error");
+            }
+        } catch(err) {
+            showToast("Network Error", "error");
+        }
+    };
+
+    async function deleteVisitor(id) {
+        if(!confirm("Are you sure you want to delete this record?")) return;
+        try {
+            const res = await fetch(`/staff/deleteVisitor/${id}`, { method: 'DELETE' });
+            if(res.ok) {
+                showToast("Record deleted", "success");
+                loadHistory();
+            } else {
+                showToast("Failed to delete", "error");
+            }
+        } catch(e) { showToast("Network Error", "error"); }
+    }
+
+    async function approveVisitor(id) {
+        if(!confirm("Approve this visitor?")) return;
+        try {
+            const res = await fetch(`/staff/updateVisitorStatus/${id}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'approved' })
+            });
+            if(res.ok) {
+                showToast("Visitor Approved", "success");
+                loadHistory();
+            } else {
+                showToast("Failed to approve", "error");
+            }
+        } catch(e) { showToast("Network Error", "error"); }
+    }
+
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('active');
+        document.querySelector('.sidebar-overlay').classList.toggle('active');
+    }
+
+    function formatDate(dateStr) {
+        if(!dateStr) return '';
+        return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = `toast show ${type}`;
+        setTimeout(() => toast.className = 'toast', 3000);
+    }
+
+    async function logout() { await fetch("/auth/logout", {method:"POST"}); window.location="/"; }
+
+    loadHistory();
+</script>
+
+</body>
+</html>
